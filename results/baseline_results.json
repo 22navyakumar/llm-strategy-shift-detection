@@ -1,0 +1,127 @@
+{
+  "study": "synthetic numerical baseline; no LLM calls",
+  "rule": "lowest pilot misses, then detection delay, subject to <=5% stationary episode false alarms",
+  "pilot_seed_start": 20260924,
+  "pilot_n_per_condition": 100,
+  "evaluation_seed_start": 20271024,
+  "evaluation_n_per_condition": 30,
+  "threshold_candidates": [
+    0.4,
+    0.5,
+    0.6,
+    0.7
+  ],
+  "pilot": {
+    "0.4": {
+      "stationary": {
+        "n": 100,
+        "false_alarm_episodes": 23,
+        "missed_detections": 0,
+        "detected_count": 0,
+        "mean_detection_delay_if_detected": null,
+        "mean_post_expected_dynamic_regret": 0.21600000000000005,
+        "mean_post_brier": 0.16725694444444442,
+        "mean_realized_reward": 0.60875
+      },
+      "switched": {
+        "n": 100,
+        "false_alarm_episodes": 7,
+        "missed_detections": 4,
+        "detected_count": 96,
+        "mean_detection_delay_if_detected": 7.25,
+        "mean_post_expected_dynamic_regret": 9.228,
+        "mean_post_brier": 0.20619097222222224,
+        "mean_realized_reward": 0.48625
+      }
+    },
+    "0.5": {
+      "stationary": {
+        "n": 100,
+        "false_alarm_episodes": 7,
+        "missed_detections": 0,
+        "detected_count": 0,
+        "mean_detection_delay_if_detected": null,
+        "mean_post_expected_dynamic_regret": 0.21600000000000005,
+        "mean_post_brier": 0.16725694444444442,
+        "mean_realized_reward": 0.60875
+      },
+      "switched": {
+        "n": 100,
+        "false_alarm_episodes": 2,
+        "missed_detections": 22,
+        "detected_count": 78,
+        "mean_detection_delay_if_detected": 8.025641025641026,
+        "mean_post_expected_dynamic_regret": 9.228,
+        "mean_post_brier": 0.20619097222222224,
+        "mean_realized_reward": 0.48625
+      }
+    },
+    "0.6": {
+      "stationary": {
+        "n": 100,
+        "false_alarm_episodes": 2,
+        "missed_detections": 0,
+        "detected_count": 0,
+        "mean_detection_delay_if_detected": null,
+        "mean_post_expected_dynamic_regret": 0.21600000000000005,
+        "mean_post_brier": 0.16725694444444442,
+        "mean_realized_reward": 0.60875
+      },
+      "switched": {
+        "n": 100,
+        "false_alarm_episodes": 0,
+        "missed_detections": 25,
+        "detected_count": 75,
+        "mean_detection_delay_if_detected": 8.213333333333333,
+        "mean_post_expected_dynamic_regret": 9.228,
+        "mean_post_brier": 0.20619097222222224,
+        "mean_realized_reward": 0.48625
+      }
+    },
+    "0.7": {
+      "stationary": {
+        "n": 100,
+        "false_alarm_episodes": 0,
+        "missed_detections": 0,
+        "detected_count": 0,
+        "mean_detection_delay_if_detected": null,
+        "mean_post_expected_dynamic_regret": 0.21600000000000005,
+        "mean_post_brier": 0.16725694444444442,
+        "mean_realized_reward": 0.60875
+      },
+      "switched": {
+        "n": 100,
+        "false_alarm_episodes": 0,
+        "missed_detections": 64,
+        "detected_count": 36,
+        "mean_detection_delay_if_detected": 9.694444444444445,
+        "mean_post_expected_dynamic_regret": 9.228,
+        "mean_post_brier": 0.20619097222222224,
+        "mean_realized_reward": 0.48625
+      }
+    }
+  },
+  "selected_threshold": 0.6,
+  "held_out": {
+    "stationary": {
+      "n": 30,
+      "false_alarm_episodes": 0,
+      "missed_detections": 0,
+      "detected_count": 0,
+      "mean_detection_delay_if_detected": null,
+      "mean_post_expected_dynamic_regret": 0.24000000000000005,
+      "mean_post_brier": 0.1714872685185185,
+      "mean_realized_reward": 0.5991666666666667
+    },
+    "switched": {
+      "n": 30,
+      "false_alarm_episodes": 0,
+      "missed_detections": 2,
+      "detected_count": 28,
+      "mean_detection_delay_if_detected": 8.071428571428571,
+      "mean_post_expected_dynamic_regret": 7.239999999999999,
+      "mean_post_brier": 0.19748842592592594,
+      "mean_realized_reward": 0.5083333333333333
+    }
+  }
+}
