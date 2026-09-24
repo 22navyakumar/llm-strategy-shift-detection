@@ -26,6 +26,6 @@ The numerical opponent uses a fixed independent policy with `P(A)=0.8` for round
 
 ## Important limits
 
-The pilot thresholds were selected on synthetic data; the held-out numbers describe a **scripted learner**, not an LLM. An LLM runner requires model access and a specified cost limit. Do not commit credentials, raw private prompts, or any personal data. The planned prompt contract and literature distinction are in the research plan.
+The baseline detector threshold is calibrated at `0.6` (an alert occurs when the window-frequency difference strictly exceeds `0.6`). It was selected on synthetic pilot data; the held-out numbers describe a **scripted learner**, not an LLM. An LLM runner requires model access and a specified cost limit. Do not commit credentials, raw private prompts, or any personal data. The planned prompt contract and literature distinction are in the research plan.
 
 For an actual model pilot, install the official `openai` Python package, configure `OPENAI_API_KEY` outside the repository, choose a model ID, and run `python3 run_llm_pilot.py --backend openai --model MODEL_ID --condition switched --prompt neutral --max-calls 5 --out runs/pilot.jsonl`. The default is limited to five calls; explicitly set 80 only after checking prompt quality, token use and costs. ChatGPT subscription access does not by itself establish API access. The `runs/` directory is ignored by Git until results have been reviewed.

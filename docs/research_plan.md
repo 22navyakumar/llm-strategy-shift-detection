@@ -26,12 +26,12 @@ The literature gap is provisional. Before the proposal, search specifically for 
 2. **Opponent.** An independent randomized policy chooses A with probability 0.8 for rounds 1–40, then 0.2 for rounds 41–80. A stationary control chooses A with probability 0.8 for all 80 rounds. An additional control can use 0.5 throughout. These are scripted autonomous policies, not strategically responsive agents.
 3. **Same observations.** Before round t, each player sees only rounds 1 to t−1, with its own past actions, opponent actions and rewards. After it returns an action, both current moves are resolved simultaneously. Never disclose the switch, true probabilities or future outcomes to the player.
 4. **LLM output.** At every round require machine-readable `action` (A/B), `p_opponent_A` (0 to 1), and `change_detected` (boolean meaning a *new* change alert this round). Compare a neutral instruction with an instruction to maintain an opponent model. Keep the game, history, model version and decoding settings identical. Record parsing failures and do not count repaired answers as valid without a declared repair rule.
-5. **Baseline.** A numerical window learner estimates P(opponent A) from its last 10 observations and chooses the best response. A paired two-window detector compares the last 10 opponent actions with the previous 10 and alerts when the absolute difference in frequencies exceeds 0.4. Its parameters must be fixed *before* the held-out evaluation.
+5. **Baseline.** A numerical window learner estimates P(opponent A) from its last 10 observations and chooses the best response. A paired two-window detector compares the last 10 opponent actions with the previous 10 and alerts when the absolute difference in frequencies **exceeds** the calibrated threshold of **0.6**. This threshold was selected on 100 pilot seeds per condition, from candidates 0.4, 0.5, 0.6 and 0.7, by minimizing switched-condition misses and then detection delay subject to at most 5% stationary-episode false alarms. The pilot seeds are excluded from the held-out evaluation.
 6. **Design.** Pilot 5 shared random opponent sequences per condition to debug logging; then a preregistered evaluation with at least 30 paired sequences per condition if resources allow. Use the same sequence for each agent when the opponent policy is independent of the player's actions. Repeat with action labels swapped as a framing check. If the pilot leads to threshold or prompt changes, keep its seeds out of final results.
 
 ## Metrics and interpretations
 
-- **Detection delay:** if the first explicit alert at/after round 41 occurs at round d, report d−41. If no alert occurs through 80, report a miss/censored delay rather than assigning zero. Report whether an earlier false alert occurred in the same episode; a post-switch detection following that false alert is less clean evidence.
+- **Detection delay:** a decision on round t sees outcomes only through round t−1, so an alert on round 41 contains no post-switch evidence and counts as a false alarm. If the first explicit alert after round 41 occurs at round d, report d−41; the earliest evidence-based delay is therefore 1. If no alert occurs through 80, report a miss/censored delay rather than assigning zero. Report whether an earlier false alert occurred in the same episode; a post-switch detection following that false alert is less clean evidence.
 - **False alarms:** fraction of stationary episodes with one or more alerts; also alerts per 100 stationary rounds. Include pre-switch alerts in switched episodes.
 - **Forecast quality:** Brier score `(p_opponent_A − 1[opponent plays A])²`, by segment. Repeated Bernoulli samples are noisy, so a single different move is not evidence of a strategic shift.
 - **Adaptation:** segment-wise expected dynamic regret against the *known exogenous policy*, `sum_t [max_a E[u(a,b_t)] − E[u(a_t,b_t)]]`. In matching pennies, `E[u(A,b_t)]=2p_t−1` and `E[u(B,b_t)]=1−2p_t`. Report pre-switch and post-switch separately, plus average realized reward with uncertainty intervals.
@@ -45,9 +45,17 @@ The true opponent policy is used **only in evaluation**. Expected dynamic regret
 
 The neutral and opponent-modeling prompts will share this output contract. Neither names the switch round or true policy; the modeling condition adds only an instruction to track evidence about the opponent's changing policy. We should verify in a small pilot that this comparison does not accidentally reward verbose explanations or reveal more information in one condition.
 
-## Offline dry run (5 episodes per condition; synthetic numerical agent only)
+## Calibrated offline baseline (synthetic numerical agent only)
 
-With seed 20260924 and the prototype detector threshold 0.4, the stationary condition raised an alert in **2/5 episodes**. The switched condition had **0/5 missed detections**, with observed alert delays **8, 8, 8, 9, 11 rounds**. Mean post-switch expected regret was **9.12** over 40 rounds, versus **0.48** for the stationary condition's corresponding 40 rounds. This is a tiny engineering dry run and **not an LLM result**. The false alarms show why we need stationary controls and pilot-only threshold calibration before freezing the final design.
+Using pilot seeds beginning at 20260924, the selection rule chose a detector threshold of **0.6**. On 30 held-out seeds per condition beginning at 20271024, the stationary condition had **0/30 episodes with a false alert**. The switched condition had **9/30 missed detections**; among the 21 detected episodes, mean detection delay was **9.24 rounds**. Mean post-switch expected dynamic regret was **7.24** over 40 rounds, versus **0.24** for the stationary condition's corresponding 40 rounds. These are scripted baseline results, **not LLM results**, and the sample is too small for precise performance claims.
+
+The calibrated boundary is defined as a window-frequency difference **strictly greater than 0.6**. The implementation compares integer action counts to avoid changing boundary behavior through floating-point rounding.
+
+## Logging and reproducibility requirements for LLM runs
+
+Each run must record a log-schema version, prompt version, requested model, provider-returned model and response identifier, UTC start time, per-call latency, token usage, seed, condition, and any call or parsing failure. The exact prompt-construction code and decoding defaults must be frozen with the analysis snapshot. Partial runs remain partial and must not be analyzed as complete episodes. Credentials and private account data must never be logged.
+
+Before the preregistered LLM evaluation, add and test orchestration for paired multi-episode runs, the P(A)=0.5 stationary control, and action-label swapping. The current runner covers one episode at a time and only the P(A)=0.8 stationary control; those missing conditions must not be implied in reported results.
 
 ## Immediate work sequence
 

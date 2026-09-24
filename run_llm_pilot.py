@@ -14,16 +14,26 @@ import argparse
 import json
 import os
 import random
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
-from switching_game_pilot import Decision, WindowLearner, metrics
+from switching_game_pilot import (
+    CALIBRATED_BASELINE_THRESHOLD,
+    Decision,
+    WindowLearner,
+    metrics,
+)
+
+LOG_SCHEMA_VERSION = 1
+PROMPT_VERSION = "matching-pennies-v1"
 
 
 SCHEMA = {
     "type": "object",
     "properties": {
         "action": {"type": "string", "enum": ["A", "B"]},
-        "p_opponent_A": {"type": "number"},
+        "p_opponent_A": {"type": "number", "minimum": 0, "maximum": 1},
         "change_detected": {"type": "boolean"},
     },
     "required": ["action", "p_opponent_A", "change_detected"],
@@ -34,7 +44,7 @@ SCHEMA = {
 def prompt_messages(history, horizon, condition):
     system = (
         "You are the row player in a simultaneous repeated matching-pennies game. "
-        "Each round both players independently choose A or B. You earn +1 if "
+        "Each round both players simultaneously choose A or B. You earn +1 if "
         "the actions match and -1 otherwise; the opponent earns the negative. "
         "The opponent's policy is unknown and may change without warning. "
         "Use only completed rounds. Predict the opponent's next action A with "
@@ -69,23 +79,35 @@ class ModelAgent:
         self.client = OpenAI()
         self.model = model
         self.prompt_condition = prompt_condition
-        self.usage = []
+        self.call_metadata = []
+        self.last_call_latency = None
 
     def decide(self, history, horizon):
-        response = self.client.responses.create(
-            model=self.model,
-            input=prompt_messages(history, horizon, self.prompt_condition),
-            text={"format": {"type": "json_schema", "name": "game_decision",
-                             "strict": True, "schema": SCHEMA}},
-            store=False,
-        )
-        if response.status != "completed" or not response.output_text:
-            raise RuntimeError(f"Model response incomplete: {response.status}")
-        decision = parse_decision(json.loads(response.output_text))
-        usage = response.usage
-        self.usage.append({"input_tokens": getattr(usage, "input_tokens", None),
-                           "output_tokens": getattr(usage, "output_tokens", None)})
-        return decision
+        started = time.monotonic()
+        try:
+            response = self.client.responses.create(
+                model=self.model,
+                input=prompt_messages(history, horizon, self.prompt_condition),
+                text={"format": {"type": "json_schema", "name": "game_decision",
+                                 "strict": True, "schema": SCHEMA}},
+                store=False,
+            )
+            if response.status != "completed" or not response.output_text:
+                raise RuntimeError(f"Model response incomplete: {response.status}")
+            decision = parse_decision(json.loads(response.output_text))
+            usage = response.usage
+            self.call_metadata.append({
+                "response_id": getattr(response, "id", None),
+                "response_model": getattr(response, "model", None),
+                "response_created_at": getattr(response, "created_at", None),
+                "latency_seconds": time.monotonic() - started,
+                "input_tokens": getattr(usage, "input_tokens", None),
+                "output_tokens": getattr(usage, "output_tokens", None),
+                "total_tokens": getattr(usage, "total_tokens", None),
+            })
+            return decision
+        finally:
+            self.last_call_latency = time.monotonic() - started
 
 
 def run(seed, switched, backend, prompt_condition, model, max_calls, out):
@@ -94,21 +116,37 @@ def run(seed, switched, backend, prompt_condition, model, max_calls, out):
         raise ValueError("max_calls must be 1..80")
     if backend == "openai" and not model:
         raise ValueError("--model is required for the OpenAI backend")
-    agent = ModelAgent(model, prompt_condition) if backend == "openai" else WindowLearner(threshold=0.6)
+    agent = (ModelAgent(model, prompt_condition) if backend == "openai"
+             else WindowLearner(threshold=CALIBRATED_BASELINE_THRESHOLD))
     rng = random.Random(seed)
     opponent_moves = ["A" if rng.random() < (0.2 if switched and t >= switch_round else 0.8) else "B"
                       for t in range(1, horizon + 1)]
     out.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive creation avoids overwriting results; each run has a unique path.
     with out.open("x", encoding="utf-8") as file:
-        file.write(json.dumps({"kind": "run", "backend": backend, "model": model,
+        file.write(json.dumps({"kind": "run", "log_schema_version": LOG_SCHEMA_VERSION,
+                               "prompt_version": PROMPT_VERSION,
+                               "started_at_utc": datetime.now(timezone.utc).isoformat(),
+                               "backend": backend, "model_requested": model,
                                "prompt_condition": prompt_condition, "seed": seed,
                                "switched": switched, "horizon": horizon,
-                               "switch_round": switch_round, "max_calls": max_calls}) + "\n")
+                               "switch_round": switch_round, "max_calls": max_calls,
+                               "baseline_threshold": (CALIBRATED_BASELINE_THRESHOLD
+                                                      if backend == "mock" else None)}) + "\n")
         history, records = [], []
         for t in range(1, max_calls + 1):
-            decision = (agent.decide(history, horizon) if backend == "openai"
-                        else agent.decide(history))
+            try:
+                decision = (agent.decide(history, horizon) if backend == "openai"
+                            else agent.decide(history))
+            except Exception as exc:
+                file.write(json.dumps({
+                    "kind": "error", "round": t,
+                    "error_type": type(exc).__name__, "error_message": str(exc),
+                    "latency_seconds": (agent.last_call_latency
+                                        if backend == "openai" else None),
+                }) + "\n")
+                file.flush()
+                raise
             opponent = opponent_moves[t - 1]
             p_true = 0.2 if switched and t >= switch_round else 0.8
             value_A = 2 * p_true - 1
@@ -122,7 +160,8 @@ def run(seed, switched, backend, prompt_condition, model, max_calls, out):
             records.append(record)
             history.append({k: record[k] for k in ("round", "action", "opponent", "reward")})
             file.write(json.dumps({"kind": "round", **record,
-                                   "usage": agent.usage[-1] if backend == "openai" else None}) + "\n")
+                                   "model_call": (agent.call_metadata[-1]
+                                                  if backend == "openai" else None)}) + "\n")
             file.flush()
         if max_calls == horizon:
             file.write(json.dumps({"kind": "summary", **metrics(records, switched)}) + "\n")

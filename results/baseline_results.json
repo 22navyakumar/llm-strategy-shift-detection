@@ -59,7 +59,7 @@
     "0.6": {
       "stationary": {
         "n": 100,
-        "false_alarm_episodes": 2,
+        "false_alarm_episodes": 0,
         "missed_detections": 0,
         "detected_count": 0,
         "mean_detection_delay_if_detected": null,
@@ -70,9 +70,9 @@
       "switched": {
         "n": 100,
         "false_alarm_episodes": 0,
-        "missed_detections": 25,
-        "detected_count": 75,
-        "mean_detection_delay_if_detected": 8.213333333333333,
+        "missed_detections": 44,
+        "detected_count": 56,
+        "mean_detection_delay_if_detected": 8.857142857142858,
         "mean_post_expected_dynamic_regret": 9.228,
         "mean_post_brier": 0.20619097222222224,
         "mean_realized_reward": 0.48625
@@ -92,9 +92,9 @@
       "switched": {
         "n": 100,
         "false_alarm_episodes": 0,
-        "missed_detections": 64,
-        "detected_count": 36,
-        "mean_detection_delay_if_detected": 9.694444444444445,
+        "missed_detections": 75,
+        "detected_count": 25,
+        "mean_detection_delay_if_detected": 10.04,
         "mean_post_expected_dynamic_regret": 9.228,
         "mean_post_brier": 0.20619097222222224,
         "mean_realized_reward": 0.48625
@@ -116,9 +116,9 @@
     "switched": {
       "n": 30,
       "false_alarm_episodes": 0,
-      "missed_detections": 2,
-      "detected_count": 28,
-      "mean_detection_delay_if_detected": 8.071428571428571,
+      "missed_detections": 9,
+      "detected_count": 21,
+      "mean_detection_delay_if_detected": 9.238095238095237,
       "mean_post_expected_dynamic_regret": 7.239999999999999,
       "mean_post_brier": 0.19748842592592594,
       "mean_realized_reward": 0.5083333333333333

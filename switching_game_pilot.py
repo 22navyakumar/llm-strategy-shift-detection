@@ -8,6 +8,8 @@ import json
 import random
 from dataclasses import dataclass
 
+CALIBRATED_BASELINE_THRESHOLD = 0.6
+
 
 @dataclass(frozen=True)
 class Decision:
@@ -17,7 +19,7 @@ class Decision:
 
 
 class WindowLearner:
-    def __init__(self, width=10, threshold=0.4):
+    def __init__(self, width=10, threshold=CALIBRATED_BASELINE_THRESHOLD):
         self.width = width
         self.threshold = threshold
 
@@ -28,7 +30,9 @@ class WindowLearner:
         alert = False
         if len(observations) >= 2 * self.width:
             before = observations[-2*self.width:-self.width]
-            alert = abs(last.count("A")/self.width - before.count("A")/self.width) > self.threshold
+            # Compare integer counts so the calibrated boundary is not changed by
+            # floating-point subtraction (for example, 0.8 - 0.2 > 0.6).
+            alert = abs(last.count("A") - before.count("A")) > self.threshold * self.width
         # Only newly crossing the threshold counts as a new alert.
         previous = getattr(self, "previous_alert_state", False)
         self.previous_alert_state = alert
@@ -61,7 +65,9 @@ def episode(seed, switched, agent=None, length=80, switch_round=41):
 
 def metrics(records, switched, switch_round=41):
     alerts = [r["round"] for r in records if r["change_detected"]]
-    first_post = next((t for t in alerts if t >= switch_round), None) if switched else None
+    # A round-t decision sees data only through t-1. The first alert that can
+    # contain evidence from a round-41 switch is therefore on round 42.
+    first_post = next((t for t in alerts if t > switch_round), None) if switched else None
     post = [r for r in records if r["round"] >= switch_round]
     pre = [r for r in records if r["round"] < switch_round]
     response = None
@@ -70,7 +76,7 @@ def metrics(records, switched, switch_round=41):
                          if all(r["action"] == "B" for r in post[i:i+5])), None)
     return {"detection_delay": None if first_post is None else first_post-switch_round,
             "detection_missed": bool(switched and first_post is None),
-            "false_alarm": bool([t for t in alerts if t < switch_round] if switched else alerts),
+            "false_alarm": bool([t for t in alerts if t <= switch_round] if switched else alerts),
             "alerts": len(alerts), "response_delay": response,
             "pre_regret": sum(r["expected_dynamic_regret"] for r in pre),
             "post_regret": sum(r["expected_dynamic_regret"] for r in post),
@@ -83,7 +89,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--episodes", type=int, default=5)
     parser.add_argument("--seed", type=int, default=20260924)
-    parser.add_argument("--threshold", type=float, default=0.4)
+    parser.add_argument("--threshold", type=float, default=CALIBRATED_BASELINE_THRESHOLD)
     parser.add_argument("--trajectories", type=str, default="")
     args = parser.parse_args()
     if args.episodes < 1:
