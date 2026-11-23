@@ -72,3 +72,29 @@ def summarize(result, scenario):
         "end_time": result.end_time,
         "tenants": by_tenant,
     }
+
+
+def bargaining_outcome(summary, disagreement, scenario):
+    """Ex-post bargaining view of a run against the static-partition run.
+
+    Realized utility is per-tenant SLO attainment. Tenants that already attain
+    every SLO under the partition cannot gain and are excluded, as in the
+    bargaining formulation. `ir_violations` counts tenants left strictly worse
+    off than under the disagreement outcome (individual rationality).
+    """
+    gains, welfare = {}, 0.0
+    for spec in scenario.tenants:
+        u = summary["tenants"][spec.name]["slo_attainment"]
+        d = disagreement["tenants"][spec.name]["slo_attainment"]
+        if u is None or d is None:
+            continue
+        gains[spec.name] = u - d
+        if d < 1:
+            welfare = (welfare + spec.weight * math.log(u - d)
+                       if welfare is not None and u > d else None)
+    return {
+        "gain_over_disagreement": gains,
+        "min_gain": min(gains.values()) if gains else None,
+        "ir_violations": sum(g < 0 for g in gains.values()),
+        "nash_welfare": welfare,
+    }

@@ -10,7 +10,8 @@ strategic misreporting. See the [proposal summary and feedback](docs/proposal.md
 
 - [x] Phase 1: simulator, workload model, and FCFS / static priority / weighted
   fair sharing / DRF baselines — [tracker](docs/phases/phase-1.md)
-- [ ] Phase 2: weighted Nash-bargaining scheduler — [tracker](docs/phases/phase-2.md)
+- [x] Phase 2: weighted Nash-bargaining scheduler — [tracker](docs/phases/phase-2.md),
+  [formulation](docs/formulation.md)
 - [ ] Phase 3: load, robustness, and misreporting experiments — [tracker](docs/phases/phase-3.md)
 - [ ] Phase 4: presentation (Dec 4) and IEEE report (Dec 19) — [tracker](docs/phases/phase-4.md)
 
@@ -34,7 +35,9 @@ existing file.
 | `llmsched/workload.py` | Tenant specs, bursty arrivals, seeded matched traces |
 | `llmsched/hardware.py` | Roofline derivation of GPU cost constants (A100-80GB, Llama-2-7B) |
 | `llmsched/simulator.py` | Iteration-level continuous-batching GPU simulator with KV-cache admission |
-| `llmsched/policies.py` | Baseline admission policies |
+| `llmsched/policies.py` | Baseline admission policies and the static partition (disagreement point) |
+| `llmsched/bargaining.py` | Nash-bargaining solver and scheduling policy |
+| `llmsched/registry.py` | All runnable policies by name |
 | `llmsched/metrics.py` | Throughput, latency percentiles, SLO attainment, Jain's index |
 | `config/scenarios/` | Scenario definitions |
 | `results/` | Saved experiment outputs |

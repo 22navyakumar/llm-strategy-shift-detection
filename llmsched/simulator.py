@@ -130,8 +130,10 @@ def simulate(requests, scenario, policy, gpu=None):
 
         peak_kv = max(peak_kv, state.kv_used)
         resident_kv = sum(r.prompt_tokens + r.generated for r in running)
-        t += gpu.iteration_time(len(running) - len(admitted), prefill, resident_kv)
+        dt = gpu.iteration_time(len(running) - len(admitted), prefill, resident_kv)
+        t += dt
         iterations += 1
+        policy.on_iteration(dt, state)
         still_running = []
         for r in running:
             r.generated += 1

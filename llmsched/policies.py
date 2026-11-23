@@ -20,6 +20,9 @@ class Policy:
     def on_token(self, request, state):
         pass
 
+    def on_iteration(self, duration, state):
+        pass
+
     def pick(self, candidates, queues, state):
         raise NotImplementedError
 
@@ -101,4 +104,31 @@ class DRF(Policy):
                                               _head_arrival(queues, n)))
 
 
-POLICIES = {cls.name: cls for cls in (FCFS, StaticPriority, WeightedFair, DRF)}
+def request_dominant_share(request, gpu):
+    return max(1 / gpu.max_batch, request.kv_reservation / gpu.kv_capacity_tokens)
+
+
+class StaticPartition(Policy):
+    """Equal static partition: each tenant may use at most 1/N of every resource.
+
+    Not work-conserving: idle partitions are wasted. This is the disagreement
+    outcome of the bargaining formulation (what a tenant can secure without
+    agreement). A tenant with nothing running may always admit one request so
+    that a request larger than its partition cannot deadlock.
+    """
+    name = "partition"
+
+    def pick(self, candidates, queues, state):
+        gpu, limit = state.gpu, 1 / len(state.tenants)
+        eligible = []
+        for n in candidates:
+            head = queues[n][0]
+            after = max((state.running_by_tenant[n] + 1) / gpu.max_batch,
+                        (state.kv_by_tenant[n] + head.kv_reservation) / gpu.kv_capacity_tokens)
+            if after <= limit or state.running_by_tenant[n] == 0:
+                eligible.append(n)
+        return min(eligible, key=lambda n: _head_arrival(queues, n)) if eligible else None
+
+
+POLICIES = {cls.name: cls for cls in (FCFS, StaticPriority, WeightedFair, DRF,
+                                      StaticPartition)}

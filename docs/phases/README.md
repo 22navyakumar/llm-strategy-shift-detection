@@ -10,8 +10,8 @@ part of this project's results.
 
 | Phase | Purpose | Target dates | Status | Tracker |
 | --- | --- | --- | --- | --- |
-| 1 | Simulator and conventional baselines | Nov 22–24 | Complete (pending review) | [Phase 1](phase-1.md) |
-| 2 | Weighted Nash-bargaining scheduler | Nov 24–29 | Not started | [Phase 2](phase-2.md) |
+| 1 | Simulator and conventional baselines | Nov 22–24 | Complete | [Phase 1](phase-1.md) |
+| 2 | Weighted Nash-bargaining scheduler | Nov 24–29 | Complete (pending review) | [Phase 2](phase-2.md) |
 | 3 | Experiments: load, robustness, strategic misreporting | Nov 29–Dec 3 | Not started | [Phase 3](phase-3.md) |
 | 4 | Presentation (Dec 4) and IEEE final report (Dec 19, 5 p.m.) | Dec 4–19 | Not started | [Phase 4](phase-4.md) |
 

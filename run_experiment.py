@@ -13,14 +13,16 @@ import json
 import statistics
 from pathlib import Path
 
-from llmsched.metrics import summarize
-from llmsched.policies import POLICIES
+from llmsched.metrics import bargaining_outcome, summarize
+from llmsched.policies import StaticPartition
+from llmsched.registry import POLICIES
 from llmsched.simulator import simulate
 from llmsched.workload import generate_trace, load_scenario
 
 AGGREGATED = ("output_tokens_per_s", "e2e_p95", "e2e_p99", "slo_violation_rate",
               "jain_slo_attainment", "jain_weighted_service", "jain_served_fraction",
-              "unfinished", "scheduler_us_per_iteration")
+              "unfinished", "scheduler_us_per_iteration", "min_gain", "ir_violations",
+              "nash_welfare")
 
 
 def _mean_sd(values):
@@ -38,12 +40,20 @@ def run(scenario_data, policies, seed_start, n_seeds, load_scale=1.0):
     out = {"study": "synthetic scheduling simulation; illustrative GPU cost model",
            "seed_start": seed_start, "n_seeds": n_seeds, "load_scale": load_scale,
            "scenario": scenario_data, "policies": {}}
+    seeds = range(seed_start, seed_start + n_seeds)
+    # The static partition is the bargaining disagreement outcome; every policy
+    # is scored against it on the same seed.
+    disagreement = {seed: summarize(simulate(generate_trace(scenario, seed), scenario,
+                                             StaticPartition()), scenario)
+                    for seed in seeds}
     for name in policies:
         runs = []
-        for seed in range(seed_start, seed_start + n_seeds):
-            requests = generate_trace(scenario, seed)
-            runs.append({"seed": seed,
-                         **summarize(simulate(requests, scenario, POLICIES[name]()), scenario)})
+        for seed in seeds:
+            summary = (disagreement[seed] if name == StaticPartition.name else
+                       summarize(simulate(generate_trace(scenario, seed), scenario,
+                                          POLICIES[name]()), scenario))
+            runs.append({"seed": seed, **summary,
+                         **bargaining_outcome(summary, disagreement[seed], scenario)})
         out["policies"][name] = {
             "aggregate": {k: _mean_sd([r[k] for r in runs]) for k in AGGREGATED},
             "runs": runs,
@@ -53,8 +63,9 @@ def run(scenario_data, policies, seed_start, n_seeds, load_scale=1.0):
 
 def print_table(result):
     cols = ("output_tokens_per_s", "e2e_p99", "slo_violation_rate",
-            "jain_slo_attainment", "jain_served_fraction")
+            "jain_slo_attainment", "jain_served_fraction", "nash_welfare", "ir_violations")
     print(f"{'policy':<10}" + "".join(f"{c:>24}" for c in cols))
+    # nash_welfare is averaged only over seeds where every tenant gained.
     for name, data in result["policies"].items():
         cells = []
         for c in cols:
