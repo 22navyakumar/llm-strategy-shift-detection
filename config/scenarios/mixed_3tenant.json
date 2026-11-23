@@ -1,0 +1,15 @@
+{
+  "description": "Interactive chat, bursty coding assistant, and batch summarization sharing one GPU at load_scale 1.0 offers ~765 output tok/s, about 90% of FCFS saturation throughput (~850 tok/s) under the roofline A100-80GB / Llama-2-7B cost model.",
+  "horizon": 300,
+  "drain_limit": 900,
+  "gpu": {},
+  "tenants": [
+    {"name": "chat", "rate": 1.55, "prompt_mean": 400, "output_mean": 150,
+     "max_output": 512, "slo_latency": 10.0, "weight": 1.0, "priority": 2},
+    {"name": "code", "rate": 0.77, "prompt_mean": 1500, "output_mean": 300,
+     "max_output": 1024, "slo_latency": 20.0, "weight": 1.0, "priority": 1,
+     "burst": {"mean_on": 10, "mean_off": 30}},
+    {"name": "batch", "rate": 0.58, "prompt_mean": 3000, "output_mean": 600,
+     "max_output": 2048, "slo_latency": 120.0, "weight": 1.0, "priority": 0}
+  ]
+}
