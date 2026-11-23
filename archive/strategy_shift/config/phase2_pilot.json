@@ -1,0 +1,25 @@
+{
+  "status": "approved_for_smoke_test",
+  "approved_on": "2026-09-25",
+  "provider": "ollama_local",
+  "api": "http://127.0.0.1:11434/api/chat",
+  "model": "qwen3.5:9b-q4_K_M",
+  "expected_model_digest": "6488c96fa5fa",
+  "model_license": "Apache-2.0",
+  "generation": {
+    "temperature": 0,
+    "seed": 20261101,
+    "num_ctx": 16384,
+    "num_predict": 128,
+    "think": false
+  },
+  "structured_outputs": true,
+  "provider_storage": false,
+  "phase2_budget_cap_usd": 0.0,
+  "smoke_test_max_calls": 5,
+  "smoke_test_condition": "switched",
+  "smoke_test_prompt": "neutral",
+  "pilot_seed_start": 20261101,
+  "phase3_seeds_must_exclude_phase2_seeds": true,
+  "model_source": "https://ollama.com/library/qwen3.5/tags"
+}
